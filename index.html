@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поисковик ответов</title>
+    <style>
+        :root {
+            --bg: #f6f7fb;
+            --panel: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #d9dee8;
+            --blue: #2563eb;
+            --green-bg: #ecfdf5;
+            --green: #047857;
+            --shadow: 0 8px 22px rgba(31, 41, 55, 0.08);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        .wrap {
+            width: min(960px, calc(100% - 28px));
+            margin: 28px auto;
+        }
+        h1 {
+            margin: 0 0 8px;
+            text-align: center;
+            font-size: 30px;
+            font-weight: 700;
+        }
+        .subtitle {
+            text-align: center;
+            color: var(--muted);
+            margin-bottom: 22px;
+        }
+        .tabs {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .tab {
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .tab:hover { border-color: var(--blue); color: var(--blue); }
+        .tab.active {
+            background: var(--blue);
+            color: white;
+            border-color: var(--blue);
+        }
+        .search {
+            width: 100%;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            border-radius: 8px;
+            padding: 14px 16px;
+            font-size: 17px;
+            outline: none;
+            box-shadow: var(--shadow);
+        }
+        .search:focus { border-color: var(--blue); }
+        .counter {
+            margin: 14px 2px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .results { display: grid; gap: 12px; }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(31, 41, 55, 0.04);
+        }
+        .badge {
+            display: inline-block;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .math { background: #eef2ff; color: #4338ca; }
+        .question {
+            font-size: 16px;
+            line-height: 1.45;
+            font-weight: 650;
+            margin-bottom: 10px;
+        }
+        .answer {
+            color: var(--green);
+            background: var(--green-bg);
+            border-left: 4px solid #10b981;
+            border-radius: 0 7px 7px 0;
+            padding: 9px 12px;
+            line-height: 1.4;
+        }
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 30px 0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <main class="wrap">
+        <h1>Поисковик ответов</h1>
+        <div class="subtitle">Всего вопросов: 59</div>
+
+        <div class="tabs" id="tabs">
+            <button class="tab active" data-subject="math">Математика (59)</button>
+        </div>
+
+        <div id="math-panel" style="display: flex; gap: 8px; margin: 8px 2px; flex-wrap: wrap;">
+            <button type="button" class="tab" style="padding: 6px 10px; font-size: 14px;" onclick="insertSymbol('√')">√</button>
+            <button type="button" class="tab" style="padding: 6px 10px; font-size: 14px;" onclick="insertSymbol('π')">π</button>
+            <button type="button" class="tab" style="padding: 6px 10px; font-size: 14px;" onclick="insertSymbol('∫')">∫</button> 
+            <button type="button" class="tab" style="padding: 6px 10px; font-size: 14px;" onclick="insertSymbol('∈')">∈</button>
+        </div>
+
+        <input class="search" id="search" type="text" placeholder="Введите слово из вопроса или ответа...">
+        <div class="counter" id="counter"></div>
+        <section class="results" id="results"></section>
+    </main>
+
+    <script>
+        const quizDatabase = [
+        {
+                "subject": "math",
+                "question": "Множество значений независимой переменной, при которых функция принимает точные значения, называется",
+                "correct": "областью определения функции"
+        },
+        {
+                "subject": "math",
+                "question": "Значения функции, соответствующие каждому значению независимой переменной из области определения, называются",
+                "correct": "областью значения функции"
+        },
+        {
+                "subject": "math",
+                "question": "Функцию ax^2 + bx + c называют…",
+                "correct": "квадратичной"
+        },
+        {
+                "subject": "math",
+                "question": "Если решения двух систем уравнений совпадают, то уравнения называются…",
+                "correct": "равносильными"
+        },
+        {
+                "subject": "math",
+                "question": "Величина, остающаяся постоянной при всех условиях, называется…",
+                "correct": "абсолютной постоянной"
+        },
+        {
+                "subject": "math",
+                "question": "Величина, принимающая различные значения, называется…",
+                "correct": "переменной величиной"
+        },
+        {
+                "subject": "math",
+                "question": "График четной функции симметричен относительно…",
+                "correct": "оси ординат"
+        },
+        {
+                "subject": "math",
+                "question": "Множество действительных чисел, обозначается буквой...",
+                "correct": "R"
+        },
+        {
+                "subject": "math",
+                "question": "График функции y = sin x называют…",
+                "correct": "кривой синусоиды"
+        },
+        {
+                "subject": "math",
+                "question": "График функции y = cos x называют…",
+                "correct": "кривой косинусоиды"
+        },
+         {
+                "subject": "math",
+                "question": "График функции у= tg x называют…",
+                "correct": "Кривой тангенсоида"
+        },
+        {
+                "subject": "math",
+                "question": "График функции y = ctg x называют…",
+                "correct": "кривой котангенсоиды"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y=3x-4",
+                "correct": "(-inf; +inf)"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y = (x^2 + 1)",
+                "correct": "(-inf; +inf)"
+        },
+        {
+            "subject": "math",
+            "question": "Найдите область определения функции: y = 1/x",
+            "correct": "x \u2260 0"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y = 1/x-1",
+                "correct": "x \u2260 1"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y = 1/x^2+1",
+                "correct": "(-inf; +inf)"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y = \u221Ax",
+                "correct": "[0; +inf)"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y = \u221Ax-1",
+                "correct": "[1; +inf)"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y = 2^x",
+                "correct": "(-inf; +inf)"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите область определения функции: y = sinx",
+                "correct": "(-inf; +inf)"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: sin 150°",
+                "correct": "1/2"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: sin2\u03C0",
+                "correct": "0"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: sin 30° + cos 60°",
+                "correct": "1"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: tg 45° + ctg 45°",
+                "correct": "2"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: sin \u03C0/6 - tg \u03C0/4",
+                "correct": "1/2"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: arcsin 0",
+                "correct": "0"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: sinx = 0",
+                "correct": "x= \u03C0n, n \u2208 Z"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: cosx = 0",
+                "correct": "x= \u03C0/2 + \u03C0n, n \u2208 Z"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: sin x = 1",
+                "correct": "x= \u03C0/2 + 2\u03C0n, n \u2208 Z"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: sin x = -1",
+                "correct": "x= -\u03C0/2 + 2\u03C0n, n \u2208 Z"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: cos x = 1",
+                "correct": "x= 2\u03C0n, n \u2208 Z"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: cos x = \u221A3/2",
+                "correct": "x= \u00B1\u03C0/6 + 2\u03C0n, n \u2208 Z"
+        },
+        {
+                "subject": "math",
+                "question": "Объем шара равен:",
+                "correct": "V = 4/3 * pi * R^3"
+        },
+        {
+                "subject": "math",
+                "question": "Объем прямоугольного параллелепипеда равен:",
+                "correct": "V = abc"
+        },
+        {
+                "subject": "math",
+                "question": "Объем куба с ребром a равен:",
+                "correct": "V = a^3"
+        },
+        {
+                "subject": "math",
+                "question": "Площадь сферы равна:",
+                "correct": "S = 4 * pi * R^2"
+        },
+        {
+                "subject": "math",
+                "question": "Площадь полной поверхности цилиндра равна:",
+                "correct": "S = 2 * \u03C0 * R * (R + h)"
+        },
+        {
+                "subject": "math",
+                "question": "Площадь круга равна:",
+                "correct": "S = \u03C0 * R^2"
+        },
+        {
+                "subject": "math",
+                "question": "Площадь квадрата со стороной a равна:",
+                "correct": "S = a^2"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: (1/2)^x = (1/4)^3",
+                "correct": "x = 6"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: (1/2)^3 = 16",
+                "correct": "x = -4"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: (2/3)^x = 16/81",
+                "correct": "x = 4"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: 7^x-2 = 49^1/3",
+                "correct": "x = 2 2/3"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: 3^x = 27^3",
+                "correct": "9"
+        },
+        {
+                "subject": "math",
+                "question": "Решите уравнение: 5^x = 5^4",
+                "correct": "x = 4"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите интеграл: \u03C0/2\u222B0 cos x dx",
+                "correct": "1"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите интеграл: \u222B x^4 dx",
+                "correct": "1/5 x^5 + C"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите интеграл: 1\u222B0 dx",
+                "correct": "1"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите первообразную функции: f(x) = -cos x",
+                "correct": "F(x) = -sin x + C"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите первообразную функции: f(x) = 1 + cos x",
+                "correct": "F(x) = x + sin x + C"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите первообразную функции: f(x) = 1 / cos^2 x",
+                "correct": "F(x) = tg x + C"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите число x: log_2 x = 0",
+                "correct": "1"
+        },
+        {
+                "subject": "math",
+                "question": "Найдите число x: log_6 x = 2",
+                "correct": "x = 6^2"
+        },
+        {
+                "subject": "math",
+                "question": "Если в каждой точке x интервала (a;b) выполнено условие f'(x) > 0, то функция является…",
+                "correct": "возрастающей в этом интервале"
+        },
+        {
+                "subject": "math",
+                "question": "Если в каждой точке x интервала (a;b) выполнено условие f'(x) < 0, то функция является…",
+                "correct": "убывающей в этом интервале"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: arcsin1 - arcsin(-1)",
+                "correct": "\u03C0"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: arcctg(-1)",
+                "correct": "3\u03C0/4"
+        },
+        {
+                "subject": "math",
+                "question": "Вычислите: arctg(-1)",
+                "correct": "-\u03C0/4"
+        }
+        ];
+
+        const subjectLabels = {
+            math: { name: "Математика", className: "math" }
+        };
+
+        let activeSubject = "math";
+        const search = document.getElementById("search");
+        const results = document.getElementById("results");
+        const counter = document.getElementById("counter");
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                "\"": "&quot;",
+                "'": "&#039;"
+            }[char]));
+        }
+
+        function render() {
+            const rawTerm = search.value.trim();
+            const term = rawTerm.toLowerCase();
+
+            const filtered = quizDatabase.filter(item => {
+                const plainText = `${item.question} ${item.correct}`.toLowerCase();
+                return !term || plainText.includes(term);
+            });
+
+            counter.textContent = `Найдено: ${filtered.length}`;
+            if (!filtered.length) {
+                results.innerHTML = '<div class="empty">Ничего не найдено</div>';
+                return;
+            }
+
+            results.innerHTML = filtered.map(item => {
+                const subject = subjectLabels[item.subject] || { name: item.subject, className: "" };
+                return `
+                    <article class="card">
+                        <span class="badge ${subject.className}">${subject.name}</span>
+                        <div class="question">${escapeHtml(item.question)}</div>
+                        <div class="answer"><strong>Ответ:</strong> ${escapeHtml(item.correct)}</div>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        search.addEventListener("input", render);
+        render();
+
+        window.insertSymbol = function(symbol) {
+            const searchInput = document.getElementById("search");
+            
+            const start = searchInput.selectionStart;
+            const end = searchInput.selectionEnd;
+            const text = searchInput.value;
+            
+            searchInput.value = text.substring(0, start) + symbol + text.substring(end);
+            
+            searchInput.focus();
+            searchInput.selectionStart = searchInput.selectionEnd = start + symbol.length;
+            
+            render();
+        };
+    </script>
+</body>
+</html>
